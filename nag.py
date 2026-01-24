@@ -132,7 +132,7 @@ def handle_signal(signum, frame):
     sys.exit(0)
 
 
-def nag(config: dict, reason: str = "input"):
+def nag(config: dict, reason: str = "input", project: str = None):
     """Main nagging loop with escalating notifications."""
     signal.signal(signal.SIGTERM, handle_signal)
     signal.signal(signal.SIGINT, handle_signal)
@@ -142,6 +142,11 @@ def nag(config: dict, reason: str = "input"):
     tiers = config.get("tiers", DEFAULT_TIERS)
     sound = config.get("sound", DEFAULT_SOUND)
     max_notifications = config.get("max_notifications", 50)
+
+    # Build notification title with project name if available
+    title = "Claude Code"
+    if project:
+        title = f"Claude Code - {project}"
 
     notification_count = 0
     current_tier = 0
@@ -158,7 +163,7 @@ def nag(config: dict, reason: str = "input"):
             play_sound(sound, volume)
 
             if message:
-                send_notification("Claude Code", message)
+                send_notification(title, message)
                 notification_count += 1
 
             # Move to next tier (stays at last tier if maxed out)
@@ -232,6 +237,11 @@ def main():
         help="Reason for nagging (e.g., 'question', 'plan', 'permission')"
     )
     start_parser.add_argument(
+        "--project",
+        default=None,
+        help="Project name to show in notifications"
+    )
+    start_parser.add_argument(
         "--foreground", "-f",
         action="store_true",
         help="Run in foreground instead of daemonizing"
@@ -256,7 +266,7 @@ def main():
         config = load_config()
 
         if args.foreground:
-            nag(config, args.reason)
+            nag(config, args.reason, args.project)
         else:
             # Daemonize
             pid = os.fork()
@@ -267,7 +277,7 @@ def main():
             else:
                 # Child continues
                 os.setsid()
-                nag(config, args.reason)
+                nag(config, args.reason, args.project)
 
     elif args.command == "stop":
         stop()
