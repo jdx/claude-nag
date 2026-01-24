@@ -1,6 +1,6 @@
 # claude-nag
 
-Progressive notification escalation for Claude Code. Starts silent, gets louder.
+Progressive notification escalation for Claude Code. Starts quiet, gets louder.
 
 ## The Problem
 
@@ -8,13 +8,18 @@ You walk away from your computer. Claude is waiting for input. You don't know.
 
 ## The Solution
 
-When Claude needs your attention, `claude-nag` starts a timer:
-- First 45 seconds: silence (you're probably still there)
-- After 45s: soft ping (25% volume)
-- After 75s: medium ping (40% volume)
-- After 95s: louder ping (60% volume)
-- After 110s: loud ping (80% volume)
-- After 115s+: max volume every 5 seconds until you respond
+When Claude needs your attention, `claude-nag` pings every 60 seconds, getting progressively louder:
+
+| Time | Volume |
+|------|--------|
+| 1 min | 15% |
+| 2 min | 30% |
+| 3 min | 50% |
+| 4 min | 70% |
+| 5 min | 85% |
+| 6 min | 100% |
+
+After 6 pings it stops. When you respond, it stops immediately.
 
 ## Installation
 
@@ -77,14 +82,14 @@ Edit `~/.config/claude-nag/config.json`:
 {
   "sound": "/System/Library/Sounds/Ping.aiff",
   "tiers": [
-    [45, 0, null],
-    [30, 25, "Claude is waiting..."],
-    [20, 40, "Claude needs your attention"],
-    [15, 60, "Claude is still waiting!"],
-    [10, 80, "Hey! Claude needs you!"],
-    [5, 100, "CLAUDE NEEDS YOUR INPUT!"]
+    [60, 15, "Claude is waiting..."],
+    [60, 30, "Claude is waiting..."],
+    [60, 50, "Claude needs your attention"],
+    [60, 70, "Claude needs your attention"],
+    [60, 85, "Hey! Claude needs you!"],
+    [60, 100, "CLAUDE NEEDS YOUR INPUT!"]
   ],
-  "max_notifications": 50
+  "max_notifications": 6
 }
 ```
 

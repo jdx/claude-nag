@@ -17,12 +17,12 @@ from pathlib import Path
 
 # Default escalation tiers: (delay_seconds, volume_percent, message)
 DEFAULT_TIERS = [
-    (45, 0, None),           # Tier 0: 45s silence (grace period)
-    (30, 25, "Claude is waiting..."),
-    (20, 40, "Claude needs your attention"),
-    (15, 60, "Claude is still waiting!"),
-    (10, 80, "Hey! Claude needs you!"),
-    (30, 100, "CLAUDE NEEDS YOUR INPUT!"),  # Repeats every 30s
+    (60, 15, "Claude is waiting..."),
+    (60, 30, "Claude is waiting..."),
+    (60, 50, "Claude needs your attention"),
+    (60, 70, "Claude needs your attention"),
+    (60, 85, "Hey! Claude needs you!"),
+    (60, 100, "CLAUDE NEEDS YOUR INPUT!"),
 ]
 
 CONFIG_PATH = Path.home() / ".config" / "claude-nag" / "config.json"
@@ -42,7 +42,7 @@ def load_config():
     return {
         "sound": DEFAULT_SOUND,
         "tiers": DEFAULT_TIERS,
-        "max_notifications": 14,  # 4 during escalation + 10 at 30s intervals (5 min)
+        "max_notifications": 6,  # 6 pings, each 60s apart, getting louder
     }
 
 
