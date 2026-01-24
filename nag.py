@@ -26,7 +26,7 @@ DEFAULT_TIERS = [
 ]
 
 CONFIG_PATH = Path.home() / ".config" / "claude-nag" / "config.json"
-PID_FILE = Path.home() / ".config" / "claude-nag" / "nag.pid"
+STATE_FILE = Path.home() / ".config" / "claude-nag" / "nag.state"
 DEFAULT_SOUND = "/System/Library/Sounds/Ping.aiff"
 
 
@@ -46,16 +46,27 @@ def load_config():
     }
 
 
-def save_pid():
-    """Save current PID to file for later termination."""
-    PID_FILE.parent.mkdir(parents=True, exist_ok=True)
-    PID_FILE.write_text(str(os.getpid()))
+def save_state(project: str = None):
+    """Save current PID and project to state file."""
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    state = {"pid": os.getpid(), "project": project}
+    STATE_FILE.write_text(json.dumps(state))
 
 
-def clear_pid():
-    """Remove PID file."""
-    if PID_FILE.exists():
-        PID_FILE.unlink()
+def load_state() -> dict:
+    """Load state from file."""
+    if STATE_FILE.exists():
+        try:
+            return json.loads(STATE_FILE.read_text())
+        except (json.JSONDecodeError, IOError):
+            pass
+    return {}
+
+
+def clear_state():
+    """Remove state file."""
+    if STATE_FILE.exists():
+        STATE_FILE.unlink()
 
 
 def play_sound(sound_path: str, volume: int):
@@ -85,18 +96,24 @@ def play_sound(sound_path: str, volume: int):
             pass
 
 
-NOTIFICATION_GROUP = "claude-nag"
 CLAUDE_ICON = "/Applications/Claude.app/Contents/Resources/electron.icns"
 
 
-def send_notification(title: str, message: str):
+def get_notification_group(project: str = None) -> str:
+    """Get notification group ID, optionally scoped to project."""
+    if project:
+        return f"claude-nag-{project}"
+    return "claude-nag"
+
+
+def send_notification(title: str, message: str, project: str = None):
     """Send a desktop notification using terminal-notifier (macOS) or notify-send (Linux)."""
     try:
         cmd = [
             "terminal-notifier",
             "-title", title,
             "-message", message,
-            "-group", NOTIFICATION_GROUP,
+            "-group", get_notification_group(project),
         ]
         if Path(CLAUDE_ICON).exists():
             cmd.extend(["-appIcon", CLAUDE_ICON])
@@ -113,11 +130,11 @@ def send_notification(title: str, message: str):
             pass
 
 
-def clear_notifications():
-    """Clear all claude-nag notifications from Notification Center."""
+def clear_notifications(project: str = None):
+    """Clear claude-nag notifications from Notification Center."""
     try:
         subprocess.run(
-            ["terminal-notifier", "-remove", NOTIFICATION_GROUP],
+            ["terminal-notifier", "-remove", get_notification_group(project)],
             check=False,
             capture_output=True,
         )
@@ -127,8 +144,9 @@ def clear_notifications():
 
 def handle_signal(signum, frame):
     """Handle termination signals gracefully."""
-    clear_notifications()
-    clear_pid()
+    state = load_state()
+    clear_notifications(state.get("project"))
+    clear_state()
     sys.exit(0)
 
 
@@ -137,7 +155,7 @@ def nag(config: dict, reason: str = "input", project: str = None):
     signal.signal(signal.SIGTERM, handle_signal)
     signal.signal(signal.SIGINT, handle_signal)
 
-    save_pid()
+    save_state(project)
 
     tiers = config.get("tiers", DEFAULT_TIERS)
     sound = config.get("sound", DEFAULT_SOUND)
@@ -163,7 +181,7 @@ def nag(config: dict, reason: str = "input", project: str = None):
             play_sound(sound, volume)
 
             if message:
-                send_notification(title, message)
+                send_notification(title, message, project)
                 notification_count += 1
 
             # Move to next tier (stays at last tier if maxed out)
@@ -171,36 +189,41 @@ def nag(config: dict, reason: str = "input", project: str = None):
                 current_tier += 1
 
     finally:
-        clear_pid()
+        clear_state()
 
 
 def stop():
     """Stop any running nag process and clear notifications."""
-    clear_notifications()
-    if PID_FILE.exists():
+    state = load_state()
+    project = state.get("project")
+    clear_notifications(project)
+
+    if state.get("pid"):
         try:
-            pid = int(PID_FILE.read_text().strip())
-            os.kill(pid, signal.SIGTERM)
-            print(f"Stopped nag process {pid}")
-        except (ValueError, ProcessLookupError, PermissionError) as e:
+            os.kill(state["pid"], signal.SIGTERM)
+            print(f"Stopped nag process {state['pid']}")
+        except (ProcessLookupError, PermissionError) as e:
             print(f"Could not stop process: {e}")
         finally:
-            clear_pid()
+            clear_state()
     else:
         print("No nag process running")
 
 
 def status():
     """Check if nag is currently running."""
-    if PID_FILE.exists():
+    state = load_state()
+    pid = state.get("pid")
+
+    if pid:
         try:
-            pid = int(PID_FILE.read_text().strip())
             # Check if process exists
             os.kill(pid, 0)
-            print(f"Nag is running (PID: {pid})")
+            project = state.get("project", "unknown")
+            print(f"Nag is running (PID: {pid}, project: {project})")
             return True
-        except (ValueError, ProcessLookupError):
-            clear_pid()
+        except (ProcessLookupError):
+            clear_state()
 
     print("Nag is not running")
     return False
@@ -260,7 +283,7 @@ def main():
 
     if args.command == "start":
         # Stop any existing nag first
-        if PID_FILE.exists():
+        if STATE_FILE.exists():
             stop()
 
         config = load_config()
