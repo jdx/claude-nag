@@ -86,21 +86,21 @@ def play_sound(sound_path: str, volume: int):
 
 
 NOTIFICATION_GROUP = "claude-nag"
+CLAUDE_ICON = "/Applications/Claude.app/Contents/Resources/electron.icns"
 
 
 def send_notification(title: str, message: str):
     """Send a desktop notification using terminal-notifier (macOS) or notify-send (Linux)."""
     try:
-        subprocess.run(
-            [
-                "terminal-notifier",
-                "-title", title,
-                "-message", message,
-                "-group", NOTIFICATION_GROUP,
-            ],
-            check=False,
-            capture_output=True,
-        )
+        cmd = [
+            "terminal-notifier",
+            "-title", title,
+            "-message", message,
+            "-group", NOTIFICATION_GROUP,
+        ]
+        if Path(CLAUDE_ICON).exists():
+            cmd.extend(["-appIcon", CLAUDE_ICON])
+        subprocess.run(cmd, check=False, capture_output=True)
     except FileNotFoundError:
         # Fall back to notify-send for Linux
         try:
