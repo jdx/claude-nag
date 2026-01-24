@@ -24,6 +24,7 @@ After 6 pings it stops. When you respond, it stops immediately.
 ## Installation
 
 ```bash
+brew install terminal-notifier
 /plugin marketplace add jdx/claude-nag
 /plugin install claude-nag@jdx-claude-nag
 ```
@@ -77,7 +78,7 @@ Built-in macOS sounds are in `/System/Library/Sounds/`:
 
 ## Platform Support
 
-- **macOS**: Full support (afplay + osascript)
+- **macOS**: Full support (afplay + terminal-notifier)
 - **Linux**: Should work (paplay + notify-send) but untested
 
 ## License

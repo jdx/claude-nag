@@ -85,17 +85,24 @@ def play_sound(sound_path: str, volume: int):
             pass
 
 
+NOTIFICATION_GROUP = "claude-nag"
+
+
 def send_notification(title: str, message: str):
-    """Send a desktop notification on macOS."""
+    """Send a desktop notification using terminal-notifier (macOS) or notify-send (Linux)."""
     try:
-        script = f'display notification "{message}" with title "{title}"'
         subprocess.run(
-            ["osascript", "-e", script],
+            [
+                "terminal-notifier",
+                "-title", title,
+                "-message", message,
+                "-group", NOTIFICATION_GROUP,
+            ],
             check=False,
             capture_output=True,
         )
     except FileNotFoundError:
-        # Try notify-send for Linux
+        # Fall back to notify-send for Linux
         try:
             subprocess.run(
                 ["notify-send", title, message],
@@ -106,8 +113,21 @@ def send_notification(title: str, message: str):
             pass
 
 
+def clear_notifications():
+    """Clear all claude-nag notifications from Notification Center."""
+    try:
+        subprocess.run(
+            ["terminal-notifier", "-remove", NOTIFICATION_GROUP],
+            check=False,
+            capture_output=True,
+        )
+    except FileNotFoundError:
+        pass
+
+
 def handle_signal(signum, frame):
     """Handle termination signals gracefully."""
+    clear_notifications()
     clear_pid()
     sys.exit(0)
 
@@ -150,7 +170,8 @@ def nag(config: dict, reason: str = "input"):
 
 
 def stop():
-    """Stop any running nag process."""
+    """Stop any running nag process and clear notifications."""
+    clear_notifications()
     if PID_FILE.exists():
         try:
             pid = int(PID_FILE.read_text().strip())
