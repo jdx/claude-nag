@@ -1,0 +1,20 @@
+{
+  "name": "jdx-claude-nag",
+  "owner": {
+    "name": "Jeff Dickey"
+  },
+  "plugins": [
+    {
+      "name": "claude-nag",
+      "source": ".",
+      "description": "Progressive notification escalation - starts quiet, gets louder until you respond",
+      "version": "1.0.0",
+      "author": {
+        "name": "Jeff Dickey"
+      },
+      "homepage": "https://github.com/jdx/claude-nag",
+      "repository": "https://github.com/jdx/claude-nag",
+      "license": "MIT"
+    }
+  ]
+}

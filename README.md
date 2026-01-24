@@ -23,56 +23,12 @@ After 6 pings it stops. When you respond, it stops immediately.
 
 ## Installation
 
-1. Initialize the config:
 ```bash
-python3 ~/src/claude-nag/nag.py init
+/plugin marketplace add jdx/claude-nag
+/plugin install claude-nag@jdx-claude-nag
 ```
 
-2. Add hooks to your Claude Code settings (`~/.claude/settings.json`):
-```json
-{
-  "hooks": {
-    "Notification": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/src/claude-nag/hooks/start-nag.sh"
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/src/claude-nag/hooks/stop-nag.sh"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-## Manual Usage
-
-```bash
-# Start nagging (runs in background)
-python3 ~/src/claude-nag/nag.py start
-
-# Stop nagging
-python3 ~/src/claude-nag/nag.py stop
-
-# Check status
-python3 ~/src/claude-nag/nag.py status
-
-# Run in foreground (for testing)
-python3 ~/src/claude-nag/nag.py start -f
-```
+Then restart Claude Code.
 
 ## Configuration
 
@@ -123,3 +79,7 @@ Built-in macOS sounds are in `/System/Library/Sounds/`:
 
 - **macOS**: Full support (afplay + osascript)
 - **Linux**: Should work (paplay + notify-send) but untested
+
+## License
+
+MIT

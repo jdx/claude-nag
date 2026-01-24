@@ -1,0 +1,11 @@
+{
+  "name": "claude-nag",
+  "description": "Progressive notification escalation - starts quiet, gets louder until you respond",
+  "version": "1.0.0",
+  "author": {
+    "name": "Jeff Dickey"
+  },
+  "homepage": "https://github.com/jdx/claude-nag",
+  "repository": "https://github.com/jdx/claude-nag",
+  "license": "MIT"
+}
